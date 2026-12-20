@@ -1,0 +1,169 @@
+{
+  "name": "TopicResearchEssay",
+  "description": "Given a topic, google search, summarize, then write a formatted essay.",
+  "inputs": [
+    "topic"
+  ],
+  "nodes": [
+    {
+      "id": "search",
+      "kind": "tool",
+      "tool": "google_search",
+      "label": "Google Search",
+      "arg_map": {
+        "query": "$topic"
+      }
+    },
+    {
+      "id": "summarize",
+      "kind": "llm",
+      "label": "Summarize Sources",
+      "prompt": "Summarize the key points, latest developments, and relevant details about the topic based on the search results below. Provide a concise briefing of ~150 words.\n\nSearch results:\n{search}\n",
+      "arg_map": {
+        "search": "$search"
+      }
+    },
+    {
+      "id": "write",
+      "kind": "llm",
+      "label": "Write Essay",
+      "prompt": "Write a well-structured essay of approximately 800 words on the topic '{topic}'. Use the briefing below as source material, cite any specific facts, and format the essay with a title, introduction, body paragraphs, and a conclusion. Ensure proper grammar and flow.\n\nBriefing:\n{summarize}\n",
+      "arg_map": {
+        "summarize": "$summarize",
+        "topic": "$topic"
+      }
+    },
+    {
+      "id": "output",
+      "kind": "output",
+      "label": "Essay Output",
+      "from": "write"
+    }
+  ],
+  "edges": [
+    {
+      "from": "search",
+      "to": "summarize"
+    },
+    {
+      "from": "summarize",
+      "to": "write"
+    },
+    {
+      "from": "write",
+      "to": "output"
+    }
+  ],
+  "entry": "search",
+  "id": "wf_36ff1a226b",
+  "automation": {
+    "enabled": false,
+    "kind": "interval",
+    "every_minutes": 60
+  },
+  "runs": [
+    {
+      "ok": true,
+      "error": null,
+      "trace": [
+        {
+          "node": "search",
+          "label": "Google Search",
+          "kind": "tool",
+          "tool": "google_search",
+          "status": "ok",
+          "error": null,
+          "ms": 2966,
+          "preview": "Search results:\n- The AI expectations gap - Anthropic\n  The AI expectations gap&nbsp;&nbsp;Anthropic\n  https://news.google.com/rss/articles/CBMiZEFVX3lxTE1YLVJSLUJyWEFBRXpaNHZqeXY5aXFhNmdjWXFkMXROUGpVQ1hSQVQ4MEhkRVMzcjM2Nnc1MWxfUzk1RWtqdzQ1aDVnMzFzbWpnMHdMVlE4SG1rdHlLd3JoUDZ5enU?oc=5\n- AI in HR: How Human-Centered Leadership Can Close the Influence Gap at Work - ADP\n  AI in HR: How Human-Centered…"
+        },
+        {
+          "node": "summarize",
+          "label": "Summarize Sources",
+          "kind": "llm",
+          "status": "ok",
+          "error": null,
+          "ms": 16133,
+          "preview": "Across recent analyses, AI is reshaping workforce dynamics amid a growing expectations gap. Pew Research shows global pessimism, with more people anticipating job loss than growth. Entry-level and junior roles are particularly vulnerable as AI automates routine work, threatening traditional career pipelines. Forbes and Human Resources Director highlight a widening talent gap, suggesting apprentic…"
+        },
+        {
+          "node": "write",
+          "label": "Write Essay",
+          "kind": "llm",
+          "status": "ok",
+          "error": null,
+          "ms": 17042,
+          "preview": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex …"
+        },
+        {
+          "node": "output",
+          "label": "Essay Output",
+          "kind": "output",
+          "status": "ok",
+          "ms": 0,
+          "preview": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex …"
+        }
+      ],
+      "outputs": {
+        "output": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex picture—one marked by widespread pessimism, structural vulnerability in early-career roles, and a growing chasm between technological capability and human preparedness. Data from Pew Research, Forbes, HR leadership bodies, ADP, and the UN Youth Office converge on a sobering reality: the employment gap is not merely a matter of job loss versus gain, but a crisis of pathways, leadership, and future-shaping capacity. Bridging this divide will require urgent re-skilling, restructured entry points into the labor market, and leadership that places human centricity at the heart of technological disruption.\n\n**The Scope of Displacement and Pessimism**\n\nThe most immediate signal of the employment gap comes from global sentiment. Pew Research has documented that across multiple regions, more people anticipate job loss than job growth due to AI integration. This pessimism is not unfounded: entry-level and junior roles are identified as particularly vulnerable, as AI systems increasingly automate routine, rule-based tasks that historically served as the foundation of traditional career pipelines. When the \"first rung\" of professional ladders is removed or altered, the ripple effect threatens to compress upward mobility, leaving new entrants without the experiential stepping stones that once defined career progression. The automation of routine work, while boosting efficiency for employers, simultaneously dismantles the apprenticeship-by-osmosis model that has long supported workforce development. The result is a labor market where opportunities for growth are concentrated at the top, while the base of the pyramid erodes.\n\n**The Widening Talent Gap and Structured Remedies**\n\nCompounding the displacement effect is a widening talent gap. Forbes and Human Resources Director have both highlighted a growing mismatch between the skills the market demands and those possessed by the available workforce. This gap is not simply a shortage of technical proficiency; it reflects a deeper misalignment in how talent is identified, trained, and deployed. In response, both publications point to apprenticeships and structured upskilling as key remedies. Unlike ad hoc training initiatives, apprenticeships combine on-the-job experience with formal learning, ensuring that workers gain not only technical know-how but also contextual, industry-specific problem-solving abilities. Structured upskilling initiatives, similarly, provide clear curricula and measurable milestones, enabling both employees and employers to track progress and align competencies with evolving job requirements. These approaches acknowledge that simply hoping the market will self-correct is insufficient; intentional, employer-led investment in human capital is essential to close the talent divide.\n\n**Leadership, Influence, and the Human-Centric Frontier**\n\nWhile skills development addresses the \"what\" of workforce readiness, leadership addresses the \"how.\" ADP emphasizes that human-centered leadership can close the influence gap—the space between technological automation and the ability of people to guide, collaborate with, and derive meaning from those systems. Without leadership that prioritizes empathy, ethical judgment, and strategic vision, AI deployment risks becoming a top-down force that displaces rather than empowers. Adding a global perspective, the UN Youth Office warns that current skills development may only prepare youth to survive, not shape, the future. This distinction is critical: survival-oriented training focuses on adapting to existing systems, whereas future-shaping education encourages innovation, critical thinking, and the reimagining of work itself. The convergence of these insights suggests that the employment gap will not be bridged by technology alone, nor by training alone, but by leadership that consciously bridges technological disruption with human-centric workforce planning.\n\n**Conclusion**\n\nThe collective data from Pew Research, Forbes, HR directors, ADP, and the UN Youth Office presents a clear and urgent mandate: the employment gap between AI and humans is a multifaceted challenge requiring coordinated action across education, policy, and organizational culture. Entry-level roles face automation-driven erosion, global pessimism reflects legitimate fears about job displacement, and a talent gap underscores the need for apprenticeships and structured upskilling. Yet the path forward is identifiable. Human-centered leadership, as ADP notes, can transform AI from a threat into a collaborative partner. Meanwhile, skills initiatives must evolve from survival-focused preparation to future-shaping empowerment, as the UN Youth Office advocates. Ultimately, closing the employment gap will depend on reimagining entry pathways, committing to continuous re-skilling, and ensuring that workforce planning remains grounded in the irreplaceable value of human judgment, creativity, and leadership. The question is no longer whether AI will reshape work—it already has—but whether society will proactively engineer a transition that elevates human potential rather than merely accommodating obsolescence.\n\n*Word count: ~790*"
+      },
+      "text": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex picture—one marked by widespread pessimism, structural vulnerability in early-career roles, and a growing chasm between technological capability and human preparedness. Data from Pew Research, Forbes, HR leadership bodies, ADP, and the UN Youth Office converge on a sobering reality: the employment gap is not merely a matter of job loss versus gain, but a crisis of pathways, leadership, and future-shaping capacity. Bridging this divide will require urgent re-skilling, restructured entry points into the labor market, and leadership that places human centricity at the heart of technological disruption.\n\n**The Scope of Displacement and Pessimism**\n\nThe most immediate signal of the employment gap comes from global sentiment. Pew Research has documented that across multiple regions, more people anticipate job loss than job growth due to AI integration. This pessimism is not unfounded: entry-level and junior roles are identified as particularly vulnerable, as AI systems increasingly automate routine, rule-based tasks that historically served as the foundation of traditional career pipelines. When the \"first rung\" of professional ladders is removed or altered, the ripple effect threatens to compress upward mobility, leaving new entrants without the experiential stepping stones that once defined career progression. The automation of routine work, while boosting efficiency for employers, simultaneously dismantles the apprenticeship-by-osmosis model that has long supported workforce development. The result is a labor market where opportunities for growth are concentrated at the top, while the base of the pyramid erodes.\n\n**The Widening Talent Gap and Structured Remedies**\n\nCompounding the displacement effect is a widening talent gap. Forbes and Human Resources Director have both highlighted a growing mismatch between the skills the market demands and those possessed by the available workforce. This gap is not simply a shortage of technical proficiency; it reflects a deeper misalignment in how talent is identified, trained, and deployed. In response, both publications point to apprenticeships and structured upskilling as key remedies. Unlike ad hoc training initiatives, apprenticeships combine on-the-job experience with formal learning, ensuring that workers gain not only technical know-how but also contextual, industry-specific problem-solving abilities. Structured upskilling initiatives, similarly, provide clear curricula and measurable milestones, enabling both employees and employers to track progress and align competencies with evolving job requirements. These approaches acknowledge that simply hoping the market will self-correct is insufficient; intentional, employer-led investment in human capital is essential to close the talent divide.\n\n**Leadership, Influence, and the Human-Centric Frontier**\n\nWhile skills development addresses the \"what\" of workforce readiness, leadership addresses the \"how.\" ADP emphasizes that human-centered leadership can close the influence gap—the space between technological automation and the ability of people to guide, collaborate with, and derive meaning from those systems. Without leadership that prioritizes empathy, ethical judgment, and strategic vision, AI deployment risks becoming a top-down force that displaces rather than empowers. Adding a global perspective, the UN Youth Office warns that current skills development may only prepare youth to survive, not shape, the future. This distinction is critical: survival-oriented training focuses on adapting to existing systems, whereas future-shaping education encourages innovation, critical thinking, and the reimagining of work itself. The convergence of these insights suggests that the employment gap will not be bridged by technology alone, nor by training alone, but by leadership that consciously bridges technological disruption with human-centric workforce planning.\n\n**Conclusion**\n\nThe collective data from Pew Research, Forbes, HR directors, ADP, and the UN Youth Office presents a clear and urgent mandate: the employment gap between AI and humans is a multifaceted challenge requiring coordinated action across education, policy, and organizational culture. Entry-level roles face automation-driven erosion, global pessimism reflects legitimate fears about job displacement, and a talent gap underscores the need for apprenticeships and structured upskilling. Yet the path forward is identifiable. Human-centered leadership, as ADP notes, can transform AI from a threat into a collaborative partner. Meanwhile, skills initiatives must evolve from survival-focused preparation to future-shaping empowerment, as the UN Youth Office advocates. Ultimately, closing the employment gap will depend on reimagining entry pathways, committing to continuous re-skilling, and ensuring that workforce planning remains grounded in the irreplaceable value of human judgment, creativity, and leadership. The question is no longer whether AI will reshape work—it already has—but whether society will proactively engineer a transition that elevates human potential rather than merely accommodating obsolescence.\n\n*Word count: ~790*",
+      "skipped": [],
+      "ms": 36155,
+      "finished_at": "2026-12-19T13:56:37",
+      "source": "ui"
+    }
+  ],
+  "created_at": "2026-12-19T13:55:13",
+  "updated_at": "2026-12-19T13:55:13",
+  "version": 1,
+  "last_run": {
+    "ok": true,
+    "error": null,
+    "trace": [
+      {
+        "node": "search",
+        "label": "Google Search",
+        "kind": "tool",
+        "tool": "google_search",
+        "status": "ok",
+        "error": null,
+        "ms": 2966,
+        "preview": "Search results:\n- The AI expectations gap - Anthropic\n  The AI expectations gap&nbsp;&nbsp;Anthropic\n  https://news.google.com/rss/articles/CBMiZEFVX3lxTE1YLVJSLUJyWEFBRXpaNHZqeXY5aXFhNmdjWXFkMXROUGpVQ1hSQVQ4MEhkRVMzcjM2Nnc1MWxfUzk1RWtqdzQ1aDVnMzFzbWpnMHdMVlE4SG1rdHlLd3JoUDZ5enU?oc=5\n- AI in HR: How Human-Centered Leadership Can Close the Influence Gap at Work - ADP\n  AI in HR: How Human-Centered…"
+      },
+      {
+        "node": "summarize",
+        "label": "Summarize Sources",
+        "kind": "llm",
+        "status": "ok",
+        "error": null,
+        "ms": 16133,
+        "preview": "Across recent analyses, AI is reshaping workforce dynamics amid a growing expectations gap. Pew Research shows global pessimism, with more people anticipating job loss than growth. Entry-level and junior roles are particularly vulnerable as AI automates routine work, threatening traditional career pipelines. Forbes and Human Resources Director highlight a widening talent gap, suggesting apprentic…"
+      },
+      {
+        "node": "write",
+        "label": "Write Essay",
+        "kind": "llm",
+        "status": "ok",
+        "error": null,
+        "ms": 17042,
+        "preview": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex …"
+      },
+      {
+        "node": "output",
+        "label": "Essay Output",
+        "kind": "output",
+        "status": "ok",
+        "ms": 0,
+        "preview": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex …"
+      }
+    ],
+    "outputs": {
+      "output": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex picture—one marked by widespread pessimism, structural vulnerability in early-career roles, and a growing chasm between technological capability and human preparedness. Data from Pew Research, Forbes, HR leadership bodies, ADP, and the UN Youth Office converge on a sobering reality: the employment gap is not merely a matter of job loss versus gain, but a crisis of pathways, leadership, and future-shaping capacity. Bridging this divide will require urgent re-skilling, restructured entry points into the labor market, and leadership that places human centricity at the heart of technological disruption.\n\n**The Scope of Displacement and Pessimism**\n\nThe most immediate signal of the employment gap comes from global sentiment. Pew Research has documented that across multiple regions, more people anticipate job loss than job growth due to AI integration. This pessimism is not unfounded: entry-level and junior roles are identified as particularly vulnerable, as AI systems increasingly automate routine, rule-based tasks that historically served as the foundation of traditional career pipelines. When the \"first rung\" of professional ladders is removed or altered, the ripple effect threatens to compress upward mobility, leaving new entrants without the experiential stepping stones that once defined career progression. The automation of routine work, while boosting efficiency for employers, simultaneously dismantles the apprenticeship-by-osmosis model that has long supported workforce development. The result is a labor market where opportunities for growth are concentrated at the top, while the base of the pyramid erodes.\n\n**The Widening Talent Gap and Structured Remedies**\n\nCompounding the displacement effect is a widening talent gap. Forbes and Human Resources Director have both highlighted a growing mismatch between the skills the market demands and those possessed by the available workforce. This gap is not simply a shortage of technical proficiency; it reflects a deeper misalignment in how talent is identified, trained, and deployed. In response, both publications point to apprenticeships and structured upskilling as key remedies. Unlike ad hoc training initiatives, apprenticeships combine on-the-job experience with formal learning, ensuring that workers gain not only technical know-how but also contextual, industry-specific problem-solving abilities. Structured upskilling initiatives, similarly, provide clear curricula and measurable milestones, enabling both employees and employers to track progress and align competencies with evolving job requirements. These approaches acknowledge that simply hoping the market will self-correct is insufficient; intentional, employer-led investment in human capital is essential to close the talent divide.\n\n**Leadership, Influence, and the Human-Centric Frontier**\n\nWhile skills development addresses the \"what\" of workforce readiness, leadership addresses the \"how.\" ADP emphasizes that human-centered leadership can close the influence gap—the space between technological automation and the ability of people to guide, collaborate with, and derive meaning from those systems. Without leadership that prioritizes empathy, ethical judgment, and strategic vision, AI deployment risks becoming a top-down force that displaces rather than empowers. Adding a global perspective, the UN Youth Office warns that current skills development may only prepare youth to survive, not shape, the future. This distinction is critical: survival-oriented training focuses on adapting to existing systems, whereas future-shaping education encourages innovation, critical thinking, and the reimagining of work itself. The convergence of these insights suggests that the employment gap will not be bridged by technology alone, nor by training alone, but by leadership that consciously bridges technological disruption with human-centric workforce planning.\n\n**Conclusion**\n\nThe collective data from Pew Research, Forbes, HR directors, ADP, and the UN Youth Office presents a clear and urgent mandate: the employment gap between AI and humans is a multifaceted challenge requiring coordinated action across education, policy, and organizational culture. Entry-level roles face automation-driven erosion, global pessimism reflects legitimate fears about job displacement, and a talent gap underscores the need for apprenticeships and structured upskilling. Yet the path forward is identifiable. Human-centered leadership, as ADP notes, can transform AI from a threat into a collaborative partner. Meanwhile, skills initiatives must evolve from survival-focused preparation to future-shaping empowerment, as the UN Youth Office advocates. Ultimately, closing the employment gap will depend on reimagining entry pathways, committing to continuous re-skilling, and ensuring that workforce planning remains grounded in the irreplaceable value of human judgment, creativity, and leadership. The question is no longer whether AI will reshape work—it already has—but whether society will proactively engineer a transition that elevates human potential rather than merely accommodating obsolescence.\n\n*Word count: ~790*"
+    },
+    "text": "**AI vs Humans: Bridging the Employment Gap in the Age of Automation**\n\n**Introduction**\n\nArtificial intelligence has transitioned from experimental tool to central engine of economic and social change. As organizations integrate machine learning, generative algorithms, and automation into core operations, a pressing question emerges: how will the workforce adapt? Recent analyses paint a complex picture—one marked by widespread pessimism, structural vulnerability in early-career roles, and a growing chasm between technological capability and human preparedness. Data from Pew Research, Forbes, HR leadership bodies, ADP, and the UN Youth Office converge on a sobering reality: the employment gap is not merely a matter of job loss versus gain, but a crisis of pathways, leadership, and future-shaping capacity. Bridging this divide will require urgent re-skilling, restructured entry points into the labor market, and leadership that places human centricity at the heart of technological disruption.\n\n**The Scope of Displacement and Pessimism**\n\nThe most immediate signal of the employment gap comes from global sentiment. Pew Research has documented that across multiple regions, more people anticipate job loss than job growth due to AI integration. This pessimism is not unfounded: entry-level and junior roles are identified as particularly vulnerable, as AI systems increasingly automate routine, rule-based tasks that historically served as the foundation of traditional career pipelines. When the \"first rung\" of professional ladders is removed or altered, the ripple effect threatens to compress upward mobility, leaving new entrants without the experiential stepping stones that once defined career progression. The automation of routine work, while boosting efficiency for employers, simultaneously dismantles the apprenticeship-by-osmosis model that has long supported workforce development. The result is a labor market where opportunities for growth are concentrated at the top, while the base of the pyramid erodes.\n\n**The Widening Talent Gap and Structured Remedies**\n\nCompounding the displacement effect is a widening talent gap. Forbes and Human Resources Director have both highlighted a growing mismatch between the skills the market demands and those possessed by the available workforce. This gap is not simply a shortage of technical proficiency; it reflects a deeper misalignment in how talent is identified, trained, and deployed. In response, both publications point to apprenticeships and structured upskilling as key remedies. Unlike ad hoc training initiatives, apprenticeships combine on-the-job experience with formal learning, ensuring that workers gain not only technical know-how but also contextual, industry-specific problem-solving abilities. Structured upskilling initiatives, similarly, provide clear curricula and measurable milestones, enabling both employees and employers to track progress and align competencies with evolving job requirements. These approaches acknowledge that simply hoping the market will self-correct is insufficient; intentional, employer-led investment in human capital is essential to close the talent divide.\n\n**Leadership, Influence, and the Human-Centric Frontier**\n\nWhile skills development addresses the \"what\" of workforce readiness, leadership addresses the \"how.\" ADP emphasizes that human-centered leadership can close the influence gap—the space between technological automation and the ability of people to guide, collaborate with, and derive meaning from those systems. Without leadership that prioritizes empathy, ethical judgment, and strategic vision, AI deployment risks becoming a top-down force that displaces rather than empowers. Adding a global perspective, the UN Youth Office warns that current skills development may only prepare youth to survive, not shape, the future. This distinction is critical: survival-oriented training focuses on adapting to existing systems, whereas future-shaping education encourages innovation, critical thinking, and the reimagining of work itself. The convergence of these insights suggests that the employment gap will not be bridged by technology alone, nor by training alone, but by leadership that consciously bridges technological disruption with human-centric workforce planning.\n\n**Conclusion**\n\nThe collective data from Pew Research, Forbes, HR directors, ADP, and the UN Youth Office presents a clear and urgent mandate: the employment gap between AI and humans is a multifaceted challenge requiring coordinated action across education, policy, and organizational culture. Entry-level roles face automation-driven erosion, global pessimism reflects legitimate fears about job displacement, and a talent gap underscores the need for apprenticeships and structured upskilling. Yet the path forward is identifiable. Human-centered leadership, as ADP notes, can transform AI from a threat into a collaborative partner. Meanwhile, skills initiatives must evolve from survival-focused preparation to future-shaping empowerment, as the UN Youth Office advocates. Ultimately, closing the employment gap will depend on reimagining entry pathways, committing to continuous re-skilling, and ensuring that workforce planning remains grounded in the irreplaceable value of human judgment, creativity, and leadership. The question is no longer whether AI will reshape work—it already has—but whether society will proactively engineer a transition that elevates human potential rather than merely accommodating obsolescence.\n\n*Word count: ~790*",
+    "skipped": [],
+    "ms": 36155,
+    "finished_at": "2026-12-19T13:56:37",
+    "source": "ui"
+  }
+}

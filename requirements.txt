@@ -1,0 +1,33 @@
+# Direct dependencies, pinned to the versions this project is tested with.
+# Install:  pip install -r requirements.txt
+# Transitive deps (torch, sentence-transformers, chromadb internals, ...)
+# are resolved automatically.
+
+# --- Agent core (LlamaIndex) ---
+llama-index-core==0.14.26
+llama-index-llms-openai-like==0.9.0        # NVIDIA Nemotron via OpenAI-compatible endpoint
+llama-index-vector-stores-chroma==0.7.0    # local RAG vector store
+llama-index-embeddings-huggingface==0.9.0  # local embeddings (pulls sentence-transformers + torch)
+
+# --- Local RAG database ---
+chromadb==1.5.9
+
+# --- Workflow engine (agent-designed multi-step pipelines) ---
+langgraph==1.3.5
+schedule==1.2.2                           # background automations
+
+# --- MCP client (the Google Docs MCP server itself is npm: see package.json) ---
+mcp==2.3.0
+
+# --- Web UI ---
+streamlit==1.68.0
+
+# --- HTTP / scraping ---
+requests==2.34.2
+beautifulsoup4==4.15.0
+
+# --- Utilities ---
+python-dotenv==1.2.4
+nest-asyncio==1.6.0
+pydantic==2.14.4
+anyio==4.16.0

@@ -1,0 +1,15 @@
+{
+  "name": "agent",
+  "version": "1.0.0",
+  "description": "A local chat agent built with **LlamaIndex `FunctionAgent`**, powered by **NVIDIA Nemotron 3.5** via NVIDIA's OpenAI-compatible API (no OpenAI LLM). It includes a **Streamlit** web UI and a **local RAG** knowledge base (ChromaDB + local embeddings).",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "mcp-google-docs": "^1.0.2"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "name": "POSVoiceAdmin",
+  "description": "Voice‑controlled full‑admin automation for pos.akramandsons.com: open the site, log in, parse voice commands, and dispatch to add/remove products, make bills, query inventory, etc.",
+  "inputs": [
+    "voice_command"
+  ],
+  "nodes": [
+    {
+      "id": "open_pos",
+      "kind": "tool",
+      "tool": "open_url_in_browser",
+      "label": "Open POS Website",
+      "arg_map": {
+        "url": "https://pos.akramandsons.com"
+      }
+    },
+    {
+      "id": "login",
+      "kind": "note",
+      "label": "Login (manual)",
+      "unavailable_reason": "No tool available to auto‑fill credentials; user must enter mmyahyahyder@gmail.com and MMyh6784520 manually."
+    },
+    {
+      "id": "parse_command",
+      "kind": "llm",
+      "label": "Parse Voice Command",
+      "prompt": "Given the voice command: {voice_command}, determine the intent one of: add_product, remove_product, make_bill, query_inventory. Also extract any entities such as product name, quantity, customer name, price, size/color variant. Return a JSON with fields \"intent\" and \"entities\".",
+      "arg_map": {}
+    },
+    {
+      "id": "handle_intent",
+      "kind": "note",
+      "label": "Dispatch Intent",
+      "unavailable_reason": "No automated actions implemented yet; this node would branch to add_product, remove_product, make_bill, or query_inventory based on the parsed JSON."
+    },
+    {
+      "id": "output",
+      "kind": "output",
+      "label": "Voice Response",
+      "from": "handle_intent"
+    }
+  ],
+  "edges": [
+    {
+      "from": "open_pos",
+      "to": "login"
+    },
+    {
+      "from": "login",
+      "to": "parse_command"
+    },
+    {
+      "from": "parse_command",
+      "to": "handle_intent"
+    },
+    {
+      "from": "handle_intent",
+      "to": "output"
+    }
+  ],
+  "entry": "open_pos",
+  "id": "wf_8ffb6ca585",
+  "automation": {
+    "enabled": false,
+    "kind": "interval",
+    "every_minutes": 60
+  },
+  "runs": [],
+  "created_at": "2026-12-19T13:50:41",
+  "updated_at": "2026-12-19T13:50:41",
+  "version": 1
+}

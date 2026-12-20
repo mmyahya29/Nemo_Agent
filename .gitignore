@@ -1,0 +1,34 @@
+# --- Secrets (never commit) ---
+.env
+client_secret.json
+.streamlit/secrets.toml
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node / MCP server (install with: npm install) ---
+node_modules/
+
+# --- Local databases (rebuild with: python ingest.py) ---
+vectordb/
+*.sqlite3
+
+# --- Third-party repos & toolchains installed by scripts ---
+# firecrawl/  = cloned source built by build_firecrawl_local.bat
+# .toolchain/ = MinGW toolchain installed by setup_mingw.ps1
+firecrawl/
+.toolchain/
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
