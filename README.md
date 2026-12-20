@@ -24,6 +24,7 @@ The agent can answer from its own knowledge, use tools for real-time information
 ```text
 Agent/
 ├── .env                    # NVIDIA_API_KEY            (git-ignored)
+├── .env.example            # template for .env — committed
 ├── client_secret.json      # Google OAuth client       (git-ignored)
 ├── agent.py                # LLM + FunctionAgent + tool wiring
 ├── app.py                  # Streamlit chat UI + sidebar navigation
@@ -107,9 +108,13 @@ RAG lets the agent answer using your local documents instead of guessing.
 
 ## Prerequisites
 
-- Python 3.10+ (tested with Python 3.12)
-- A NVIDIA API key (for the LLM) from NVIDIA API Catalog
-- Internet access for the LLM and live tools (weather/search/location). RAG retrieval itself is local after ingestion.
+| | Needed for | Version tested |
+|---|---|---|
+| **Python** | the agent itself | 3.12 (3.10+ should work) |
+| **NVIDIA API key** | the LLM — **required** | from [build.nvidia.com](https://build.nvidia.com/) |
+| **Node.js** | the Google MCP server (`npm install`) | v20.10.0 (optional feature) |
+| **Rust + MinGW** | building local Firecrawl (`setup_mingw.ps1`) | optional feature |
+| Internet | the LLM and live tools (weather/search/location) | RAG retrieval is local after ingest |
 
 ---
 
@@ -127,37 +132,56 @@ Git-ignored and **rebuilt locally**: `.env`, `client_secret.json`, `.venv/`,
 `node_modules/`, `vectordb/`, `firecrawl/`, `.toolchain/`.
 
 ```powershell
-cd F:\limeox\Agent
+cd Nemo_Agent
 
-# 1. Python environment
+# 1. Python environment (required)
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# 2. Node environment (MCP Google Docs server)
+# 2. Node environment — Google MCP server (required only for the 16 Google tools)
 npm install
 
-# 3. Secrets — copy these in by hand (they are not in the repo)
-#    .env                 -> NVIDIA_API_KEY=...
-#    client_secret.json   -> Google OAuth client (see MCP_SETUP_GUIDE.md)
+# 3. Configuration (required) — copy the template, then edit `.env`
+Copy-Item .env.example .env
+notepad .env            # set NVIDIA_API_KEY=nvapi-...
+#    Optionally also put your Google OAuth client at .\client_secret.json
+#    (see MCP_SETUP_GUIDE.md) — only needed for the Google tools.
 
-# 4. Local RAG database (rebuilds vectordb/ from data/)
-python ingest.py
+# 4. Local RAG database (required for the knowledge_base_search tool)
+python ingest.py        # rebuilds vectordb/ from data/  (~90 MB embedding model
+                        #  downloads to the HF cache on first run)
 
-# 5. Optional: local Firecrawl for web crawl/scrape (no API key)
+# 5. Optional: local Firecrawl for web scrape/crawl/map (no API key)
 #    .\setup_mingw.ps1              # one-time MinGW toolchain
 #    .\build_firecrawl_local.bat    # builds firecrawl-local.exe
 ```
+
+**Checklist after install** — each line tells you if it worked:
+
+| Step | Verify | Expected |
+|------|--------|----------|
+| 1 | `python -c "import streamlit, chromadb, langgraph, mcp; print('ok')"` | `ok` |
+| 2 | `Test-Path node_modules\mcp-google-docs\dist\index.js` | `True` |
+| 3 | `python -c "from dotenv import load_dotenv; import os; load_dotenv(); print(bool(os.getenv('NVIDIA_API_KEY')))"` | `True` |
+| 4 | `Test-Path vectordb\chroma.sqlite3` | `True` |
 
 ---
 
 ## Configure
 
-Create/update `.env` in the project root:
-
-```env
-NVIDIA_API_KEY=your_nvidia_api_key_here
+```powershell
+Copy-Item .env.example .env     # then edit .env
 ```
+
+`.env.example` documents every variable the code reads:
+
+| Variable | Required | Used for |
+|----------|----------|----------|
+| `NVIDIA_API_KEY` | **yes** | the LLM — without it the first message fails with `OpenAIError: Missing credentials` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Google MCP auth (alternative to `client_secret.json`) |
+| `GOOGLE_CLIENT_SECRET_JSON` | no | path to the Google OAuth JSON (default `./client_secret.json`) |
+| `FIRECRAWL_BIN` | no | override the path to `firecrawl-local.exe` |
 
 The agent uses:
 - **LLM:** `nvidia/nemotron-3.5-lightning-30b-a3b`
@@ -183,13 +207,99 @@ Re-run `ingest.py` whenever you add, remove, or change files in `data/`.
 
 ---
 
-## Run the web UI
+## Run
 
 ```powershell
+.\.venv\Scripts\activate
 .\.venv\Scripts\streamlit run app.py --server.headless true
 ```
 
-Open the URL shown in the terminal (usually `http://localhost:8501`).
+Then open **http://localhost:8501** (the terminal prints `Local URL:` too).
+
+| | |
+|---|---|
+| **First start** | takes ~10–20 s: loads the LLM wiring, starts the MCP server and (on first ever run) downloads the `all-MiniLM-L6-v2` embedding model. |
+| **Health check** | `Invoke-WebRequest http://localhost:8501/_stcore/health` → `200`. |
+| **Confirm it works** | sidebar shows `nvidia/nemotron-3.5-lightning-30b-a3b`, type `Hi` → an answer with no tool calls. |
+| **Stop** | `Ctrl+C` in that terminal, or `Get-Process streamlit \| Stop-Process -Force`. |
+| **Other port** | `streamlit run app.py --server.port 8502` |
+| **Code changes** | Streamlit caches imported modules — **restart the server** after editing `.py` files. |
+| **Not running?** | If nothing answers on 8501, the command above isn't running in another terminal. Only one instance can hold the port. |
+
+### Sidebar
+
+| Button | What it does |
+|--------|--------------|
+| `💬 Chat` / `🔄 Workflows` | switch pages (only the active page runs) |
+| `🗑 Clear chat` | clears the visible transcript |
+| `🧠 Reset memory` | clears the agent's conversational memory (see below) |
+| `🔌 Connect/Reconnect MCP` | (re)starts the Google MCP server and loads its 16 tools |
+
+### Workflows tab
+
+Ask the agent in **Chat** to build one, e.g.
+`Build a workflow that takes a topic, looks for it online to gather resources, then writes an essay on it.`
+It writes a JSON spec that `flowkit/` compiles into a langgraph graph; the
+**Workflows** tab then lets you view the Mermaid diagram, run it with live
+per-node progress, schedule it (interval or daily, with stored default inputs),
+and delete it. Nodes needing tools this agent doesn't have are kept in the
+design, marked `⚠️ unavailable`, and skip with a message at run time.
+
+---
+
+## What works if you skip a step
+
+Every failure mode below was tested — **nothing crashes the app**, you just lose that feature:
+
+| You skipped | Result |
+|-------------|--------|
+| `.env` / `NVIDIA_API_KEY` | App starts, chat input works, **first message fails** with `OpenAIError: Missing credentials`. |
+| `npm install` | App runs with the 28 local tools; sidebar shows `🔌 Connect Google MCP` and an error caption. |
+| `client_secret.json` (or Google env vars) | MCP connect fails with *“Set GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET or GOOGLE_CLIENT_SECRET_JSON.”* — everything else works. |
+| `python ingest.py` | App runs; `knowledge_base_search` replies *“Knowledge base is empty. Add documents to the data/ folder and run: python ingest.py”*. |
+| Firecrawl build | App runs; `firecrawl_scrape/crawl/map` return *“Firecrawl Local binary not found. Build it once with 'build_firecrawl_local.bat' …”*. |
+| Internet (besides the LLM) | Weather/search/location tools error; chat and RAG still work. |
+
+---
+
+## Where your data lives
+
+**Memory is local only — nothing is written to the cloud by us, and nothing is persisted to disk.**
+
+| What | Where | Survives a restart? |
+|------|-------|---------------------|
+| **Conversational memory** | RAM — `ChatMemoryBuffer(token_limit=12000)` in `agent.py`; oldest messages are evicted past 12k tokens | ❌ lost on restart (use `🧠 Reset memory` to clear it on demand) |
+| **Visible transcript** | Streamlit `st.session_state` (browser session) | ❌ lost on refresh/restart |
+| **RAG documents & vectors** | `vectordb/` (ChromaDB, collection `agent_knowledge`) | ✅ until you delete it; rebuild with `ingest.py` |
+| **Saved workflows + last run** | `workflow_defs/*.json` | ✅ |
+| **Google OAuth token** | `~/.mcp-google-docs/token.json` (your home dir) | ✅ |
+| **Embedding model cache** | HuggingFace cache (`~/.cache/huggingface`) | ✅ |
+
+Data that *does* leave the machine, and to whom:
+
+- **Conversation text → NVIDIA API** (`integrate.api.nvidia.com`) for inference. That's the LLM; we don't store the response anywhere.
+- **Google MCP writes → your Google Drive/Docs/Sheets** — only when you connect it and the agent calls a write tool (`gdocs_append`, `gsheets_update`, …).
+- **Live tools → public APIs**: ip-api.com, Open-Meteo, Google News RSS, and the pages Firecrawl fetches.
+
+---
+
+## Google MCP — what it does
+
+`mcp_tools.py` runs the **`mcp-google-docs`** Node server over stdio (from
+`node_modules/`) and wraps each of its 16 tools as a LlamaIndex tool, so the
+agent can read and edit your Google documents from chat:
+
+| Group | Tools |
+|-------|-------|
+| Auth | `auth_login`, `auth_status` |
+| Drive | `gdrive_list`, `gdrive_search`, `gdrive_info` |
+| Docs | `gdocs_read`, `gdocs_insert`, `gdocs_append`, `gdocs_replace` |
+| Sheets | `gsheets_info`, `gsheets_read`, `gsheets_update`, `gsheets_batch_update`, `gsheets_append_row`, `gsheets_append_rows`, `gsheets_insert_rows` |
+
+Setup is in **`MCP_SETUP_GUIDE.md`**: `npm install`, put `client_secret.json`
+in the project root, click **Connect Google MCP**, complete the one-time
+browser OAuth flow (the token is then cached in `~/.mcp-google-docs/token.json`).
+It is optional — without it the agent still runs with its 28 local tools.
 
 ---
 
@@ -202,6 +312,9 @@ Open the URL shown in the terminal (usually `http://localhost:8501`).
 - `What is the weather today?` (uses location + weather)
 - `Petrol price in Delhi today` (uses `google_search`)
 - `What does the ingested project doc say about ...?` (uses `knowledge_base_search` / RAG)
+- `Build a workflow that takes a topic, looks for it online to gather resources, then writes an essay on it.` (designs a workflow in the 🔄 Workflows tab)
+- `Summarize this page: <url>` (uses `firecrawl_scrape`, if built)
+- `Create a Google Doc titled "Meeting notes" and append "action items"` (uses MCP, if connected)
 
 ---
 
@@ -216,7 +329,12 @@ Open the URL shown in the terminal (usually `http://localhost:8501`).
 
 ## Quick troubleshooting
 
+- **`OpenAIError: Missing credentials`** on the first message: `.env` is missing or `NVIDIA_API_KEY` is empty. Copy `.env.example .env` and set the key, then restart Streamlit.
 - **`ValueError` / model not found**: confirm the model name is available on NVIDIA API Catalog and set correctly in `agent.py`.
+- **Sidebar shows `Connect Google MCP` instead of `16 Google tools connected`**: run `npm install`, make sure `client_secret.json` exists, then click the button. See `MCP_SETUP_GUIDE.md`.
+- **`Knowledge base is empty`**: put docs in `data/` and run `python ingest.py`.
+- **`Firecrawl Local binary not found`**: run `.\setup_mingw.ps1` then `.\build_firecrawl_local.bat` (needs Rust), or set `FIRECRAWL_BIN` in `.env`.
 - **Tool errors for weather/location/search**: check internet access and service availability.
-- **RAG returns nothing relevant**: ensure docs are in `data/`, re-run `ingest.py`, and ask a question that matches the document content.
+- **Port already in use**: `streamlit run app.py --server.port 8502`, or stop the old process with `Get-Process streamlit | Stop-Process -Force`.
+- **Changed code but nothing happened**: restart Streamlit — imported modules are cached.
 - **Event loop errors in Streamlit**: the project uses `nest_asyncio.apply()` and a sync wrapper; restart the app after code changes.
