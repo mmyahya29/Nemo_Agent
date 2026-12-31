@@ -48,6 +48,15 @@ RESERVED_KEYS = ("__trace__", "__last__", "__skipped__")
 
 _PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _SAFE_ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_HEX_COLOR = re.compile(r"^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+
+
+def valid_color(value: Any) -> bool:
+    """A node colour: a hex triplet/quad, or a canvas palette name."""
+    if not isinstance(value, str):
+        return False
+    v = value.strip().lower()
+    return bool(_HEX_COLOR.match(v)) or v in ("input", "tool", "llm", "output", "note")
 
 
 def now_iso() -> str:
@@ -121,6 +130,15 @@ def validate_spec(spec: Any) -> list[str]:
             val = node.get(key)
             if val is not None and not isinstance(val, dict):
                 errs.append(f"{where}.{key} must be an object")
+
+        # Self-explaining metadata the canvas renders on the card.
+        if node.get("description") is not None and not isinstance(node.get("description"), str):
+            errs.append(f"{where}.description must be a string")
+        if node.get("color") is not None and not valid_color(node.get("color")):
+            errs.append(
+                f"{where}.color must be a hex colour like '#0ea5e9' or a palette "
+                "name (input/tool/llm/output/note)"
+            )
 
     inputs = spec.get("inputs") or []
     if not isinstance(inputs, list) or not all(isinstance(x, str) for x in inputs):

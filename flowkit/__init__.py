@@ -1,6 +1,7 @@
 """Workflow & automation engine.
 
-``spec``     schema, validation, availability, Mermaid rendering
+``spec``     schema, validation, availability, Mermaid export
+``canvas``   our own n8n-style node-card renderer (the Workflows page uses this)
 ``store``    JSON persistence under ``./workflow_defs``
 ``runner``   compiles a spec into a langgraph ``StateGraph`` and executes it
 ``scheduler`` background thread that fires enabled automations
@@ -11,6 +12,7 @@ from .runner import WorkflowError, compile_workflow, run_workflow_async, run_wor
 from .scheduler import start as start_scheduler
 from .scheduler import status as scheduler_status
 from .scheduler import sync_jobs as scheduler_sync
+from .canvas import build_statuses, canvas_height, canvas_html, layout
 from .spec import (
     annotate_availability,
     known_tool_names,
@@ -30,11 +32,15 @@ from .store import (
 __all__ = [
     "WorkflowError",
     "annotate_availability",
+    "build_statuses",
+    "canvas_height",
+    "canvas_html",
     "compile_workflow",
     "delete_workflow",
     "find_by_name",
     "get_workflow",
     "known_tool_names",
+    "layout",
     "list_workflows",
     "record_run",
     "run_workflow_async",

@@ -37,7 +37,8 @@ Agent/
 ├── vectordb/               # Local ChromaDB store          (git-ignored, rebuild with ingest.py)
 ├── workflow_defs/          # Saved workflow JSON           (created/edited at runtime)
 ├── flowkit/                # Workflow engine (spec, langgraph runner, scheduler, UI)
-│   ├── spec.py             #   schema + validation + Mermaid rendering
+│   ├── spec.py             #   schema + validation (+ Mermaid export)
+│   ├── canvas.py           #   our own node-card canvas (drag/zoom/live status)
 │   ├── runner.py           #   compiles a spec into a langgraph StateGraph
 │   ├── store.py            #   JSON persistence
 │   ├── scheduler.py        #   background automations
@@ -240,10 +241,15 @@ Then open **http://localhost:8501** (the terminal prints `Local URL:` too).
 Ask the agent in **Chat** to build one, e.g.
 `Build a workflow that takes a topic, looks for it online to gather resources, then writes an essay on it.`
 It writes a JSON spec that `flowkit/` compiles into a langgraph graph; the
-**Workflows** tab then lets you view the Mermaid diagram, run it with live
-per-node progress, schedule it (interval or daily, with stored default inputs),
-and delete it. Nodes needing tools this agent doesn't have are kept in the
-design, marked `⚠️ unavailable`, and skip with a message at run time.
+**Workflows** tab draws it on an interactive canvas of node cards — each card
+says what kind of step it is, what it calls, why it exists (the agent writes a
+one-line `description`), and how the last run went (status pill + duration).
+Cards can be dragged, the view panned/zoomed, and while a run is in progress
+the cards light up one by one as each step finishes. You can also run it with
+live per-node progress, schedule it (interval or daily, with stored default
+inputs), and delete it. Nodes needing tools this agent doesn't have are kept
+in the design, marked `⚠️ unavailable` (dashed card), and skip with a message
+at run time.
 
 ---
 

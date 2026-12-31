@@ -30,12 +30,19 @@ def design_workflow(
         inputs: Comma-separated input names the run must supply, e.g. "topic"
             or "topic,tone". Reference them in prompts as {topic}.
         nodes_json: JSON array of nodes. Kinds: "tool", "llm", "output", "note".
+            Every node should carry a one-line "description" -- it is printed on
+            the node card in the Workflows tab, so the graph explains itself.
+            Optional "color" customises the card accent ('#0ea5e9' or a
+            palette name: input/tool/llm/output/note).
             Examples:
               {"id":"search","kind":"tool","tool":"google_search",
-               "label":"Search","arg_map":{"query":"$topic"}}
+               "label":"Search","description":"Finds fresh sources on the topic.",
+               "arg_map":{"query":"$topic"}}
               {"id":"write","kind":"llm","label":"Write essay",
+               "description":"Drafts the essay from the research.",
                "prompt":"Write 300 words on {topic} using:\\n{search}"}
-              {"id":"out","kind":"output","label":"Essay","from":"write"}
+              {"id":"out","kind":"output","label":"Essay","from":"write",
+               "description":"Returns the finished essay."}
               {"id":"x","kind":"note","label":"Email it","tool":"send_email",
                "unavailable_reason":"no email tool"}
             Use "$name" in arg_map to pass another node's output (or an input)

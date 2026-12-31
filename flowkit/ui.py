@@ -8,7 +8,6 @@ user the same powers by hand.
 from __future__ import annotations
 
 import json
-import uuid
 
 import streamlit as st
 
@@ -26,9 +25,9 @@ from . import (
     scheduler_status,
     set_automation,
     start_scheduler,
-    to_mermaid,
     validate_spec,
 )
+from .canvas import build_statuses, canvas_height, canvas_html
 
 _ICONS = {"ok": "✅", "error": "❌", "unavailable": "⚠️"}
 
@@ -38,10 +37,14 @@ _TEMPLATE = {
     "inputs": ["topic"],
     "nodes": [
         {"id": "research", "kind": "tool", "tool": "google_search",
-         "label": "Research", "arg_map": {"query": "$topic"}},
+         "label": "Research",
+         "description": "Finds fresh sources on the topic from the live web.",
+         "arg_map": {"query": "$topic"}},
         {"id": "summarise", "kind": "llm", "label": "Summarise",
+         "description": "Turns the raw results into five readable bullets.",
          "prompt": "Summarise this research in 5 bullets about {topic}:\n{research}"},
-        {"id": "result", "kind": "output", "label": "Summary", "from": "summarise"},
+        {"id": "result", "kind": "output", "label": "Summary", "from": "summarise",
+         "description": "Returns the bullets as the workflow's result."},
     ],
     "edges": [
         {"from": "research", "to": "summarise"},
@@ -51,39 +54,25 @@ _TEMPLATE = {
 
 
 # ---------------------------------------------------------------------------
-# Diagram
+# Canvas -- our own node cards (flowkit/canvas.py), not Mermaid
 # ---------------------------------------------------------------------------
 
-def _mermaid_html(code: str) -> str:
-    """Render Mermaid inside a component iframe (CDN, with a text fallback)."""
-    uid = f"m{uuid.uuid4().hex[:10]}"
-    payload = json.dumps(code)
-    return (
-        f'<div id="{uid}" style="width:100%;min-height:60px;overflow:auto"></div>'
-        "<script type=\"module\">\n"
-        f'const el = document.getElementById("{uid}");\n'
-        "try {\n"
-        '  const m = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default;\n'
-        '  m.initialize({ startOnLoad:false, theme:"neutral", securityLevel:"strict" });\n'
-        f"  const {{ svg }} = await m.render(\"{uid}g\", {payload});\n"
-        "  el.innerHTML = svg;\n"
-        "} catch (e) {\n"
-        '  el.innerHTML = "<pre style=\\"font-size:12px;white-space:pre-wrap\\">"\n'
-        '    + String(e).replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</pre>";\n'
-        "}\n"
-        "</script>"
-    )
+def _painter(wf: dict):
+    """Return ``paint(statuses)`` plus the slot it draws into.
 
+    ``statuses`` is ``None`` for a design view, ``{}`` when a run starts, and a
+    growing node-id -> trace-entry map while nodes finish -- so the cards light
+    up one by one.
+    """
+    height = canvas_height(wf)
+    slot = st.empty()
 
-def _diagram(spec: dict) -> None:
-    code = to_mermaid(spec)
-    nodes = spec.get("nodes") or []
-    height = max(220, 90 + 75 * max(len(nodes), 2))
-    # st.iframe replaces the deprecated st.components.v1.html (removal date has
-    # passed). The HTML is ours, and labels are escaped in spec.to_mermaid.
-    st.iframe(_mermaid_html(code), height=height)
-    with st.expander("Mermaid source"):
-        st.code(code, language=None)
+    def paint(statuses: dict | None) -> None:
+        # st.iframe: our own HTML/JS (no CDN). Positions and zoom live in
+        # localStorage, so re-painting during a run keeps the user's view.
+        slot.iframe(canvas_html(wf, statuses=statuses), height=height)
+
+    return paint
 
 
 # ---------------------------------------------------------------------------
@@ -100,6 +89,7 @@ def _node_table(spec: dict) -> None:
                 "kind": n.get("kind"),
                 "label": n.get("label") or "",
                 "does": n.get("tool") or (n.get("prompt") or "")[:60] or "",
+                "why": (n.get("description") or "")[:70],
                 "status": "✅ ready" if n.get("available", True)
                 else f"⚠️ {n.get('unavailable_reason')}",
             }
@@ -114,7 +104,7 @@ def _node_table(spec: dict) -> None:
         )
 
 
-def _run_section(wf: dict) -> None:
+def _run_section(wf: dict, paint) -> None:
     inputs = wf.get("inputs") or []
     st.markdown("#### ▶ Run")
 
@@ -137,21 +127,26 @@ def _run_section(wf: dict) -> None:
 
     slot = st.empty()
     lines: list[str] = []
+    trace: list[dict] = []
 
     def on_node(node_id: str, update: dict) -> None:
         entries = update.get("__trace__") or []
         if not entries:
             return
         entry = entries[-1]
+        trace.append(entry)
         icon = _ICONS.get(str(entry.get("status")), "•")
         ms = entry.get("ms")
         tail = f" ({ms} ms)" if ms else ""
         lines.append(f"{icon} {entry.get('node')} — {entry.get('label') or node_id}{tail}")
+        # repaint the canvas: finished cards turn green, the next one pulses
+        paint(build_statuses(trace))
         slot.markdown(
-        activity_html(lines, live="⏳ running…", animate=True, keep=10),
-        unsafe_allow_html=True,
-    )
+            activity_html(lines, live="⏳ running…", animate=True, keep=10),
+            unsafe_allow_html=True,
+        )
 
+    paint({})  # run started: entry pulses, the rest queue
     slot.markdown(
         activity_html(["⏳ starting…"], live="⏳ running…", animate=True),
         unsafe_allow_html=True,
@@ -160,12 +155,16 @@ def _run_section(wf: dict) -> None:
     try:
         run = run_workflow_sync(wf, values, on_node=on_node)
     except Exception as exc:  # noqa: BLE001
+        paint(build_statuses(trace))
         slot.markdown(activity_html(lines + [f"❌ {exc}"]), unsafe_allow_html=True)
         st.error(str(exc))
         return
 
     run["source"] = "ui"
     record_run(str(wf["id"]), run)
+
+    final_statuses = build_statuses(run.get("trace") or trace)
+    paint(final_statuses)
 
     trail = lines + [
         f"{'✅' if run.get('ok') else '❌'} finished in {run.get('ms', 0)} ms"
@@ -374,17 +373,25 @@ def render_workflows() -> None:
             f"({last.get('ms')} ms, {last.get('source', '?')})"
         )
 
-    # ---- diagram + nodes
-    left, right = st.columns([3, 2])
-    with left:
-        _diagram(wf)
-    with right:
-        st.markdown("#### Nodes")
+    # ---- canvas: our own node cards. It opens showing the last run's
+    # statuses (green/red pills), or the plain design view if never run.
+    paint = _painter(wf)
+    last_trace = (wf.get("last_run") or {}).get("trace") or []
+    paint(build_statuses(last_trace) if last_trace else None)
+
+    hint_left, hint_right = st.columns([1, 1])
+    hint_left.caption(
+        f"Inputs: {', '.join(wf.get('inputs') or []) or 'none'}"
+    )
+    hint_right.caption(
+        "drag cards to rearrange · hover for a summary · click for full detail · "
+        "⌖ fits the view"
+    )
+    with st.expander("Nodes (table)"):
         _node_table(wf)
-        st.caption(f"Inputs: {', '.join(wf.get('inputs') or []) or 'none'}")
 
     st.divider()
-    _run_section(wf)
+    _run_section(wf, paint)
     st.divider()
     _automation_section(wf)
     st.divider()
